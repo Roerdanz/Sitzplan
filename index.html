@@ -363,11 +363,12 @@ function hintHtml(c){
   if(ui.mode==='edit'&&ui.pick){const st=studentById(c,ui.pick);return `<div class="hintbar"><div>Tippe auf einen Tisch für <b>${esc(st?st.name:'')}</b><button data-act="cancelPick">Abbrechen</button></div></div>`;}
   if(ui.mode==='edit'&&ui.multi) return `<div class="hintbar"><div>Mehrfachauswahl: Tische antippen oder Rahmen ziehen</div></div>`;
   if(ui.mode==='rate'&&ui.cam.s<0.4&&!ui.zoomHintSeen&&c.desks.some(d=>d.sid)) return `<div class="hintbar"><div>Mit zwei Fingern heranzoomen – oder das Gerät quer halten.<button data-act="zoomHint">OK</button></div></div>`;
-  if(ui.mode==='rate'&&!c.desks.some(d=>d.sid)&&!readOnly(c)) return `<div class="hintbar"><div>Noch niemand sitzt. <button data-act="mode" data-mode="edit">Sitzplan bearbeiten</button></div></div>`;
+  if(ui.mode==='rate'&&!c.desks.some(d=>d.sid)&&!readOnly(c)) return `<div class="hintbar"><div>Noch niemand sitzt. <button data-act="autoSeat">Alle automatisch verteilen</button></div></div>`;
   return '';
 }
 function toolbarHtml(){const n=ui.sel.size;
   return `<div class="toolbar">
+    <button data-act="autoSeat" class="on">Alle automatisch verteilen</button>
     <button data-act="addDesk">+ Tisch</button>
     <button data-act="multi" class="${ui.multi?'on':''}">Mehrfachauswahl</button>
     <button data-act="selAll">Alle</button>
@@ -879,7 +880,8 @@ const A={
   stuMenu:b=>stuMenu(b.dataset.sid),
   unseatSel:()=>{const c=curCourse();const d=c.desks.find(x=>ui.sel.has(x.id));if(d){d.sid=null;save();renderCourse();}},
   autoSeat:()=>{const c=curCourse();const seated=new Set(c.desks.map(d=>d.sid).filter(Boolean));const free=c.students.filter(s=>!seated.has(s.id)).sort(byName);
-    const empty=c.desks.filter(d=>!d.sid).sort((a,b)=>a.y-b.y||a.x-b.x);free.forEach((s,i)=>{if(empty[i])empty[i].sid=s.id;});save();renderCourse();
+    const empty=c.desks.filter(d=>!d.sid).sort((a,b)=>a.y-b.y||a.x-b.x);let n=0;free.forEach((s,i)=>{if(empty[i]){empty[i].sid=s.id;n++;}});save();renderCourse();
+    if(!free.length)toast('Alle Schüler sitzen schon');else if(free.length<=empty.length)toast(n+' Schüler verteilt. Zum Tauschen: Namen auf einen Tisch ziehen.');
     if(free.length>empty.length)toast(`${free.length-empty.length} Schüler ohne Platz – bitte Tische hinzufügen`);},
   clearSeats:async()=>{if(!await ask('Alle Schüler von den Tischen nehmen?','Die Tische bleiben stehen, Bewertungen bleiben erhalten.','Abräumen'))return;curCourse().desks.forEach(d=>d.sid=null);save();renderCourse();},
 };
